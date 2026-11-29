@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>개인자산 관리</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ============ 로그인 / 회원가입 ============ -->
+  <section id="auth-view" class="auth" hidden>
+    <div class="auth-card">
+      <h1 class="brand">개인자산 관리</h1>
+      <p class="muted">월별 수입·지출과 자산을 한눈에</p>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-auth-tab="login" role="tab">로그인</button>
+        <button class="tab" data-auth-tab="register" role="tab">회원가입</button>
+      </div>
+
+      <form id="login-form" class="form" autocomplete="on">
+        <label>이메일<input type="email" name="email" required autocomplete="username"></label>
+        <label>비밀번호<input type="password" name="password" required autocomplete="current-password"></label>
+        <button class="btn primary" type="submit">로그인</button>
+      </form>
+
+      <form id="register-form" class="form" hidden>
+        <label>이름<input type="text" name="name" required maxlength="30"></label>
+        <label>이메일<input type="email" name="email" required autocomplete="username"></label>
+        <label>비밀번호 (8자 이상)<input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+        <label>비밀번호 확인<input type="password" name="password2" required minlength="8" autocomplete="new-password"></label>
+        <button class="btn primary" type="submit">가입 신청</button>
+        <p class="hint">가입 후 관리자 승인이 완료되어야 로그인할 수 있습니다.</p>
+      </form>
+
+      <div id="auth-msg" class="msg" role="status" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============ 메인 앱 ============ -->
+  <section id="app-view" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <span class="brand small">개인자산 관리</span>
+        <nav class="nav" id="nav">
+          <button data-view="dashboard" class="active">대시보드</button>
+          <button data-view="transactions">수입·지출</button>
+          <button data-view="assets">자산 현황</button>
+          <button data-view="admin" id="nav-admin" hidden>회원 관리<span id="pending-badge" class="badge" hidden></span></button>
+        </nav>
+        <div class="user-box">
+          <span id="user-name" class="muted"></span>
+          <button class="btn ghost sm" id="btn-password">비밀번호</button>
+          <button class="btn ghost sm" id="btn-logout">로그아웃</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="month-bar" id="month-bar">
+        <button class="btn ghost sm" id="prev-month" aria-label="이전 달">◀</button>
+        <input type="month" id="month-input">
+        <button class="btn ghost sm" id="next-month" aria-label="다음 달">▶</button>
+      </div>
+
+      <!-- 대시보드 -->
+      <div id="view-dashboard" class="view">
+        <div class="kpis" id="kpis"></div>
+
+        <div class="card">
+          <h2>전월 대비 분석</h2>
+          <ul class="insights" id="insights"></ul>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>지출 구성</h2>
+            <p class="sub" id="expense-pie-sub"></p>
+            <div class="pie-wrap"><canvas id="expense-pie"></canvas></div>
+            <p class="empty" id="expense-pie-empty" hidden>이번 달 지출 내역이 없습니다.</p>
+          </div>
+          <div class="card">
+            <h2>자산 구성</h2>
+            <p class="sub" id="asset-pie-sub"></p>
+            <div class="pie-wrap"><canvas id="asset-pie"></canvas></div>
+            <p class="empty" id="asset-pie-empty" hidden>이번 달 자산 데이터가 없습니다.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>최근 6개월 수입·지출</h2>
+            <div class="chart-wrap"><canvas id="trend-bar"></canvas></div>
+          </div>
+          <div class="card">
+            <h2>최근 6개월 순자산</h2>
+            <div class="chart-wrap"><canvas id="networth-line"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>지출 항목별 전월 대비</h2>
+            <div class="table-wrap"><table class="table" id="expense-compare"></table></div>
+          </div>
+          <div class="card">
+            <h2>자산 항목별 전월 대비</h2>
+            <div class="table-wrap"><table class="table" id="asset-compare"></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 수입·지출 -->
+      <div id="view-transactions" class="view" hidden>
+        <div class="card">
+          <h2 id="tx-form-title">내역 추가</h2>
+          <form id="tx-form" class="form inline">
+            <input type="hidden" name="id">
+            <label>날짜<input type="date" name="date" required></label>
+            <label>구분
+              <select name="type" required>
+                <option value="expense">지출</option>
+                <option value="income">수입</option>
+              </select>
+            </label>
+            <label>카테고리<input name="category" list="tx-categories" required maxlength="30"></label>
+            <datalist id="tx-categories"></datalist>
+            <label>금액<input type="number" name="amount" min="1" step="1" required inputmode="numeric"></label>
+            <label class="grow">메모<input name="memo" maxlength="200"></label>
+            <div class="form-actions">
+              <button class="btn primary" type="submit">저장</button>
+              <button class="btn ghost" type="button" id="tx-cancel" hidden>취소</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>이번 달 내역</h2>
+            <span class="muted" id="tx-summary"></span>
+          </div>
+          <div class="table-wrap"><table class="table" id="tx-table"></table></div>
+        </div>
+      </div>
+
+      <!-- 자산 현황 -->
+      <div id="view-assets" class="view" hidden>
+        <div class="card">
+          <h2 id="asset-form-title">자산 추가</h2>
+          <form id="asset-form" class="form inline">
+            <input type="hidden" name="id">
+            <label>분류<select name="category" id="asset-category" required></select></label>
+            <label>자산명<input name="name" required maxlength="50" placeholder="예: 국민은행 적금"></label>
+            <label>금액<input type="number" name="amount" min="0" step="1" required inputmode="numeric"></label>
+            <label class="grow">메모<input name="memo" maxlength="200"></label>
+            <div class="form-actions">
+              <button class="btn primary" type="submit">저장</button>
+              <button class="btn ghost" type="button" id="asset-cancel" hidden>취소</button>
+            </div>
+          </form>
+          <p class="hint">'부채' 분류는 순자산 계산 시 차감됩니다. 매월 말 기준 잔액을 기록하세요.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>이번 달 자산</h2>
+            <div class="row-gap">
+              <span class="muted" id="asset-summary"></span>
+              <button class="btn ghost sm" id="btn-copy-assets">전월 자산 불러오기</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table class="table" id="asset-table"></table></div>
+        </div>
+      </div>
+
+      <!-- 회원 관리 -->
+      <div id="view-admin" class="view" hidden>
+        <div class="card">
+          <h2>회원 관리</h2>
+          <p class="sub">가입 신청한 회원을 승인해야 로그인할 수 있습니다.</p>
+          <div class="table-wrap"><table class="table" id="user-table"></table></div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- 비밀번호 변경 -->
+  <dialog id="pw-dialog">
+    <form id="pw-form" class="form" method="dialog">
+      <h2>비밀번호 변경</h2>
+      <label>현재 비밀번호<input type="password" name="current" required autocomplete="current-password"></label>
+      <label>새 비밀번호 (8자 이상)<input type="password" name="next" required minlength="8" autocomplete="new-password"></label>
+      <div class="form-actions">
+        <button class="btn primary" type="submit" value="ok">변경</button>
+        <button class="btn ghost" type="button" id="pw-cancel">취소</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="loading" class="loading" hidden><div class="spinner"></div></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
